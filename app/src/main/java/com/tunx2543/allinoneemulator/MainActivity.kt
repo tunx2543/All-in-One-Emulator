@@ -46,9 +46,9 @@ private const val PREFS = "game_library"
 private const val LIBRARY_KEY = "games"
 
 private fun coreSpec(platform: String): Pair<String, String>? = when (platform) {
-    "PSP" -> "ppsspp" to "ppsspp_libretro_android.so"
-    "Game Boy", "Game Boy Color" -> "gambatte" to "gambatte_libretro_android.so"
-    "Game Boy Advance" -> "mgba" to "mgba_libretro_android.so"
+    "PSP" -> "ppsspp" to "libppsspp_libretro_android.so"
+    "Game Boy", "Game Boy Color" -> "gambatte" to "libgambatte_libretro_android.so"
+    "Game Boy Advance" -> "mgba" to "libmgba_libretro_android.so"
     else -> null
 }
 
@@ -90,7 +90,7 @@ private suspend fun downloadCore(platform: String, filesDir: File): File = withC
         ZipInputStream(connection.inputStream.buffered()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory && entry.name.substringAfterLast('/') == spec.second) {
+                if (!entry.isDirectory && entry.name.substringAfterLast('/').removePrefix("lib") == spec.second.removePrefix("lib")) {
                     temp.outputStream().buffered().use { output -> zip.copyTo(output) }
                     extracted = true
                     break
