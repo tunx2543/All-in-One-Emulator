@@ -102,9 +102,9 @@ private fun EmulatorHome() {
     var coreRevision by remember { mutableIntStateOf(0) }
 
     fun coreFileName(platform: String): String? = when (platform) {
-        "PSP" -> "ppsspp_libretro_android.so"
-        "Game Boy", "Game Boy Color" -> "sameboy_libretro_android.so"
-        "Game Boy Advance" -> "mgba_libretro_android.so"
+        "PSP" -> "libppsspp_libretro_android.so"
+        "Game Boy", "Game Boy Color" -> "libsameboy_libretro_android.so"
+        "Game Boy Advance" -> "libmgba_libretro_android.so"
         else -> null
     }
 
@@ -122,10 +122,10 @@ private fun EmulatorHome() {
                 )?.use { cursor ->
                     if (cursor.moveToFirst()) cursor.getString(0) else null
                 }.orEmpty()
-                require(displayName.endsWith(".so", ignoreCase = true)) {
-                    "เลือกไฟล์ไลบรารี .so เท่านั้น"
-                }
                 val name = coreFileName(target) ?: error("ไม่รู้จักระบบเกม")
+                require(displayName.equals(name, ignoreCase = true)) {
+                    "ไฟล์ไม่ตรงกับระบบที่เลือก ต้องเป็น $name"
+                }
                 val directory = File(context.filesDir, "cores").apply { mkdirs() }
                 val destination = File(directory, name)
                 context.contentResolver.openInputStream(uri)?.use { input ->
