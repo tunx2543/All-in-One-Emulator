@@ -339,18 +339,21 @@ private fun EmulatorHome() {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("คลังเกมฟรี / Homebrew", style = MaterialTheme.typography.titleMedium)
                     Text("เลือกแหล่งเกมที่ผู้พัฒนาหรือชุมชนเผยแพร่ให้ดาวน์โหลด แล้วนำไฟล์เกมกลับมาเพิ่มในคลัง")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://hh.gbdev.io/games/gba")))
-                        }, modifier = Modifier.weight(1f)) { Text("GBA") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         OutlinedButton(onClick = {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://the-green-screen.com/")))
-                        }, modifier = Modifier.weight(1f)) { Text("GB / GBC") }
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("GB") }
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://codeberg.org/SkyLyrac/ucity/releases")))
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("GBC") }
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://codeberg.org/SkyLyrac/ucity-advance/releases")))
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("GBA") }
                         OutlinedButton(onClick = {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
-                        }, modifier = Modifier.weight(1f)) { Text("PSP") }
+                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("PSP") }
                     }
-                    Text("ตัวอย่าง GB ฟรี: Lunar Lancer, Retroid และ Into the Blue • PSP มี Homebrew และ Demo • GBA มีฐานข้อมูล Homebrew",
+                    Text("เกมฟรีตัวอย่าง: Lunar Lancer / Retroid (GB), µCity (GBC), µCity Advance (GBA) และคลัง Homebrew/Demo (PSP)",
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
