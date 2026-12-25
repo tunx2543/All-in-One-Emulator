@@ -35,9 +35,9 @@ class GameActivity : ComponentActivity() {
         }
 
         val coreName = when (platform) {
-            "PSP" -> "ppsspp_libretro_android.so"
-            "Game Boy", "Game Boy Color" -> "sameboy_libretro_android.so"
-            "Game Boy Advance" -> "mgba_libretro_android.so"
+            "PSP" -> "libppsspp_libretro_android.so"
+            "Game Boy", "Game Boy Color" -> "libsameboy_libretro_android.so"
+            "Game Boy Advance" -> "libmgba_libretro_android.so"
             else -> null
         }
         val core = coreName?.let { File(filesDir, "cores/$it") }
