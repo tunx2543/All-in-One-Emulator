@@ -24,5 +24,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    // Android Libretro frontend; platform core binaries are a separate integration step.
+    implementation("com.github.swordfish90:libretrodroid:0.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
