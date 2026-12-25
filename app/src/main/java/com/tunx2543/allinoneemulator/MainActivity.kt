@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,6 +42,14 @@ import java.nio.ByteOrder
 import java.util.zip.ZipInputStream
 
 private data class GameFile(val name: String, val uri: Uri, val platform: String, val favorite: Boolean = false)
+private data class HomebrewGame(val title: String, val fileName: String, val platform: String, val url: String, val license: String, val source: String)
+private val HOME_BREW_GAMES = listOf(
+    HomebrewGame("Tobu Tobu Girl Deluxe", "tobudx.gb", "Game Boy Color", "https://raw.githubusercontent.com/mxmgorin/oxgbc/main/crates/web/assets/tobudx.gb", "MIT / CC BY 4.0", "https://github.com/SimonLarsen/tobutobugirl-dx"),
+    HomebrewGame("Libbet and the Magic Floor", "libbet.gb", "Game Boy", "https://raw.githubusercontent.com/mxmgorin/oxgbc/main/crates/web/assets/libbet.gb", "Zlib", "https://github.com/pinobatch/libbet"),
+    HomebrewGame("µCity", "ucity.gbc", "Game Boy Color", "https://raw.githubusercontent.com/mxmgorin/oxgbc/main/crates/web/assets/ucity.gbc", "GPL-3.0-or-later", "https://github.com/AntonioND/ucity"),
+    HomebrewGame("Geometrix", "geometrix.gbc", "Game Boy Color", "https://raw.githubusercontent.com/mxmgorin/oxgbc/main/crates/web/assets/geometrix.gbc", "GPL-3.0", "https://github.com/AntonioND/geometrix"),
+    HomebrewGame("µCity Advance 1.0.3", "ucity-advance-v1.0.3.gba", "Game Boy Advance", "https://github.com/AntonioND/ucity-advance/releases/download/v1.0.3/ucity-advance-v1.0.3.gba", "Free / open-source project", "https://github.com/AntonioND/ucity-advance")
+)
 
 private const val PREFS = "game_library"
 private const val LIBRARY_KEY = "games"
@@ -201,7 +210,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private fun platformFor(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
-    "iso", "cso" -> "PSP"
+    "iso", "cso", "pbp" -> "PSP"
     "gb" -> "Game Boy"
     "gbc" -> "Game Boy Color"
     "gba" -> "Game Boy Advance"
@@ -227,6 +236,7 @@ private fun EmulatorHome() {
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("ทั้งหมด") }
     var favoritesOnly by remember { mutableStateOf(false) }
+    var showHomebrew by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("พร้อมดาวน์โหลด Core อัตโนมัติเมื่อเปิดเกมครั้งแรก") }
     var busy by remember { mutableStateOf(false) }
     var coreRevision by remember { mutableIntStateOf(0) }
@@ -291,10 +301,93 @@ private fun EmulatorHome() {
         }
     }
 
+    fun downloadHomebrew(game: HomebrewGame) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                notice = "กำลังดาวน์โหลด \${game.title}..."
+                val file = withContext(Dispatchers.IO) {
+                    val directory = File(context.filesDir, "homebrew").apply { mkdirs() }
+                    val target = File(directory, game.fileName)
+                    if (!target.isFile || target.length() < 1024L) {
+                        val temp = File(directory, game.fileName + ".download")
+                        val connection = (URL(game.url).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 20000
+                            readTimeout = 90000
+                            setRequestProperty("User-Agent", "All-in-One-Emulator/0.1")
+                        }
+                        try {
+                            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                                error("ดาวน์โหลดไม่สำเร็จ (HTTP \${connection.responseCode})")
+                            }
+                            connection.inputStream.use { input ->
+                                temp.outputStream().buffered().use { output -> input.copyTo(output) }
+                            }
+                            if (!temp.isFile || temp.length() < 1024L) error("ไฟล์เกมที่ได้รับไม่สมบูรณ์")
+                            if (target.exists()) target.delete()
+                            if (!temp.renameTo(target)) {
+                                temp.copyTo(target, overwrite = true)
+                                temp.delete()
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                    }
+                    target
+                }
+                val uri = Uri.fromFile(file)
+                if (games.none { it.uri == uri }) {
+                    games.add(GameFile(game.fileName, uri, game.platform))
+                    persist()
+                }
+                notice = "เพิ่ม \${game.title} เข้าในคลังแล้ว แตะชื่อเกมเพื่อเล่น"
+            } catch (error: Exception) {
+                notice = "ดาวน์โหลดไม่สำเร็จ: \${error.message ?: "ข้อผิดพลาด"}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     val platforms = listOf("ทั้งหมด", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance")
     val visibleGames = games.filter {
         it.name.contains(search, ignoreCase = true) &&
             (filter == "ทั้งหมด" || it.platform == filter) && (!favoritesOnly || it.favorite)
+    }
+
+    if (showHomebrew) {
+        AlertDialog(
+            onDismissRequest = { showHomebrew = false },
+            title = { Text("คลังเกม Homebrew ฟรี") },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HOME_BREW_GAMES.forEach { game ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(game.title, style = MaterialTheme.typography.titleSmall)
+                                Text("\${game.platform} • \${game.license}", style = MaterialTheme.typography.labelSmall)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { downloadHomebrew(game) }, enabled = !busy) { Text("ดาวน์โหลด") }
+                                    TextButton(onClick = {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(game.source)))
+                                    }) { Text("ที่มา") }
+                                }
+                            }
+                        }
+                    }
+                    Text("PSP: เลือกเกม Homebrew และ Demo จากคลัง PPSSPP แล้วนำเข้าไฟล์ EBOOT.PBP หรือ ISO/CSO",
+                        style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
+                    }) { Text("เปิดคลัง PSP") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showHomebrew = false }) { Text("ปิด") } }
+        )
     }
 
     Scaffold(topBar = {
@@ -340,21 +433,13 @@ private fun EmulatorHome() {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("คลังเกมฟรี / Homebrew", style = MaterialTheme.typography.titleMedium)
                     Text("เลือกแหล่งเกมที่ผู้พัฒนาหรือชุมชนเผยแพร่ให้ดาวน์โหลด แล้วนำไฟล์เกมกลับมาเพิ่มในคลัง")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://the-green-screen.com/")))
-                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("GB") }
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://codeberg.org/SkyLyrac/ucity/releases")))
-                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("GBC") }
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://codeberg.org/SkyLyrac/ucity-advance/releases")))
-                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("GBA") }
-                        OutlinedButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
-                        }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("PSP") }
+                    Button(onClick = { showHomebrew = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text("เปิดคลังเกมฟรี / ดาวน์โหลดเข้าแอป")
                     }
-                    Text("เกมฟรีตัวอย่าง: Lunar Lancer / Retroid (GB), µCity (GBC), µCity Advance (GBA) และคลัง Homebrew/Demo (PSP)",
+                    OutlinedButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
+                    }, modifier = Modifier.fillMaxWidth()) { Text("เปิดคลังเกม Homebrew PSP") }
+                    Text("มีเกม GB, GBC และ GBA ให้ดาวน์โหลดเข้าคลังโดยตรง • PSP รองรับ ISO / CSO / EBOOT.PBP และมีแหล่ง Homebrew แยก",
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
