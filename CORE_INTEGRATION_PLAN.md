@@ -18,9 +18,10 @@ Candidate frontend: [LibretroDroid](https://github.com/Swordfish90/LibretroDroid
 3. Build arm64-v8a first; add armeabi-v7a only after a successful build and device test.
 4. Implement a native rendering surface and lifecycle-safe session controller in the Android app.
 5. Pass imported document URIs through Android's content resolver; copy content into app-private storage only when the core requires a filesystem path.
-6. Wire touch controls, physical gamepads, audio focus, pause/resume, save states, and battery saves.
-7. Test known homebrew test ROMs for each system on a physical Android device. Test PSP separately for performance and graphics compatibility.
-8. Publish source and required license notices alongside every distributable APK.
+6. Download the matching Android core for the device ABI on first launch, and install PPSSPP helper assets into its system directory.
+7. Wire touch controls, physical gamepads, audio focus, pause/resume, save states, and battery saves.
+8. Test known homebrew test ROMs for each system on a physical Android device. Test PSP separately for performance and graphics compatibility.
+9. Publish source and required license notices alongside every distributable APK.
 
 ## Acceptance criteria
 
@@ -41,4 +42,4 @@ A platform is not marked playable until all of the following pass:
 
 ## Current status
 
-The app currently provides a Thai library UI, local file import, persistent library entries, platform filters, favorites, and removal from the library. No emulator core is integrated yet. No game is playable from this app build until the acceptance criteria above are met.
+The app currently provides a Thai library UI, local file import, persistent library entries, platform filters, favorites, and removal from the library. It now downloads Gambatte, mGBA, and PPSSPP Android cores on demand and fetches PPSSPP helper assets for PSP. Battery SRAM persistence is wired. End-to-end gameplay on a physical Android device has not yet been verified; the acceptance criteria above remain open.
