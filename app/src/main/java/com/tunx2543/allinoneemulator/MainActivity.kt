@@ -256,6 +256,25 @@ private fun EmulatorHome() {
                 }
             }
             Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("คลังเกมฟรี / Homebrew", style = MaterialTheme.typography.titleMedium)
+                    Text("เลือกแหล่งเกมที่ผู้พัฒนาหรือชุมชนเผยแพร่ให้ดาวน์โหลด แล้วนำไฟล์เกมกลับมาเพิ่มในคลัง")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://hh.gbdev.io/games/gba")))
+                        }, modifier = Modifier.weight(1f)) { Text("GBA") }
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://the-green-screen.com/")))
+                        }, modifier = Modifier.weight(1f)) { Text("GB / GBC") }
+                        OutlinedButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
+                        }, modifier = Modifier.weight(1f)) { Text("PSP") }
+                    }
+                    Text("ตัวอย่าง GB ฟรี: Lunar Lancer, Retroid และ Into the Blue • PSP มี Homebrew และ Demo • GBA มีฐานข้อมูล Homebrew",
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Emulator Core", style = MaterialTheme.typography.titleMedium)
                     Text("ดาวน์โหลด Core จากเซิร์ฟเวอร์ Libretro ตาม CPU ของมือถือโดยอัตโนมัติ")
