@@ -410,58 +410,9 @@ private fun EmulatorHome() {
     }
 
     LaunchedEffect(Unit) {
-        val starterGamesNeedRepair = HOME_BREW_GAMES.any { game ->
-            !File(context.filesDir, "homebrew/${game.fileName}").isFile || games.none { it.name == game.fileName }
-        }
-        if ((!prefs.getBoolean("starter_homebrew_installed_v1", false) || starterGamesNeedRepair) && !busy) {
-            busy = true
-            try {
-                var installed = 0
-                for (game in HOME_BREW_GAMES) {
-                    val file = withContext(Dispatchers.IO) {
-                        val directory = File(context.filesDir, "homebrew").apply { mkdirs() }
-                        val target = File(directory, game.fileName)
-                        if (!target.isFile || target.length() < 1024L) {
-                            val temp = File(directory, game.fileName + ".download")
-                            val connection = (URL(game.url).openConnection() as HttpURLConnection).apply {
-                                connectTimeout = 20000
-                                readTimeout = 90000
-                                setRequestProperty("User-Agent", "All-in-One-Emulator/0.1")
-                            }
-                            try {
-                                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                                    error("${game.title}: HTTP ${connection.responseCode}")
-                                }
-                                connection.inputStream.use { input ->
-                                    temp.outputStream().buffered().use { output -> input.copyTo(output) }
-                                }
-                                if (!temp.isFile || temp.length() < 1024L) error("${game.title}: ไฟล์ไม่สมบูรณ์")
-                                if (target.exists()) target.delete()
-                                if (!temp.renameTo(target)) {
-                                    temp.copyTo(target, overwrite = true)
-                                    temp.delete()
-                                }
-                            } finally {
-                                connection.disconnect()
-                            }
-                        }
-                        target
-                    }
-                    val uri = Uri.fromFile(file)
-                    if (games.none { it.uri == uri }) {
-                        games.add(GameFile(game.fileName, uri, game.platform))
-                        persist()
-                    }
-                    installed++
-                    notice = "ติดตั้งเกมฟรีอัตโนมัติแล้ว $installed/${HOME_BREW_GAMES.size}: ${game.title}"
-                }
-                prefs.edit().putBoolean("starter_homebrew_installed_v1", true).apply()
-                notice = "ติดตั้งเกม Homebrew ฟรีครบ $installed เกมแล้ว แตะชื่อเกมเพื่อเล่น"
-            } catch (error: Exception) {
-                notice = "ติดตั้งเกมเริ่มต้นได้บางส่วน: ${error.message ?: "ตรวจสอบอินเทอร์เน็ต"} — เปิดคลังเกมฟรีเพื่อลองดาวน์โหลดอีกครั้ง"
-            } finally {
-                busy = false
-            }
+        File(context.filesDir, "homebrew").mkdirs()
+        if (games.isEmpty()) {
+            notice = "เลือกเกมจากรายการบนหน้าหลัก แล้วกดดาวน์โหลดเพื่อเพิ่มเข้าในคลัง"
         }
     }
 
