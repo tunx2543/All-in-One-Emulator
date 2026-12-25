@@ -1,6 +1,6 @@
 # Install an Android Libretro core
 
-The app's Core buttons import a single Android `.so` shared library and verify that its ELF machine type matches the phone's primary ABI. The archive downloaded from the official build server must be extracted first.
+The app downloads the matching Android core ZIP from the official Libretro buildbot automatically the first time a game is launched. It selects the phone's primary ABI, extracts the `.so` library into private app storage, and verifies the ELF machine type. Manual import is no longer required for the supported core mappings.
 
 ## Select the correct Android ABI
 
@@ -17,16 +17,16 @@ For arm64-v8a, the current official core archive paths are:
 
 For other ABIs, replace `arm64-v8a` with the exact ABI directory shown on the build server. Do not install a desktop, Linux, Windows, or mismatched-ABI core.
 
-## Import steps
+## Automatic installation
 
-1. Download the matching `.zip` from the official build server.
-2. Extract the archive using the Android file manager.
-3. Locate the `.so` file inside the extracted folder.
-4. In All-in-One Emulator, tap the matching Core import button (PSP, GB/GBC, or GBA).
-5. Select the extracted `.so` file.
-6. When the core status shows ready, tap a game in the library.
+1. Connect the phone to the internet.
+2. Import a legally obtained game file (`.iso`, `.cso`, `.gb`, `.gbc`, or `.gba`).
+3. Tap the game.
+4. The app downloads the corresponding core for the detected Android ABI, extracts it, validates the ELF machine type, and launches the game.
 
-The app copies the selected core into its private storage. It does not execute a core from Downloads directly.
+The current mapping is PPSSPP for PSP, SameBoy for GB/GBC, and mGBA for GBA.
+
+The app stores the downloaded core in its private storage. It does not execute a core from Downloads directly.
 
 ## Important limitations
 
@@ -35,4 +35,4 @@ The app copies the selected core into its private storage. It does not execute a
 - PSP's PPSSPP core also needs its upstream helper assets for full functionality. Those are not installed automatically yet.
 - The import flow validates the ELF header and CPU ABI only. It cannot guarantee that a core is genuine, compatible, or safe.
 - Do not install core binaries from untrusted sites. Review the license and corresponding-source obligations before redistribution.
-- The app still needs physical-device testing with legally redistributable homebrew test games before any system can be declared fully supported.
+- Automatic downloads and the launch pipeline still need physical-device testing with legally redistributable homebrew test games before any system can be declared fully supported.
