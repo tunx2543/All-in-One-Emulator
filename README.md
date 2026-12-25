@@ -12,12 +12,12 @@ Android game-library and emulator frontend for PSP, Game Boy, Game Boy Color, an
 - Game-session activity wired to LibretroDroid's OpenGL renderer when a matching core is installed.
 
 ## Current limitations
-**This is not yet a ready-to-play all-in-one emulator APK.** Emulator core binaries are not bundled and must currently be imported manually. The game-session path is connected to LibretroDroid, but no end-to-end gameplay test has been completed. On-screen virtual D-pad/buttons, save-state UI, automatic core downloads, and PSP helper assets are not implemented yet.
+**This is not yet a ready-to-play all-in-one emulator APK.** Emulator core binaries are not bundled and must currently be imported manually. The game-session path is connected to LibretroDroid, but no end-to-end gameplay test has been completed. Save-state UI, automatic core downloads, and PSP helper assets are not implemented yet. Touch controls have been added but still require device testing.
 
 Expected core names:
-- PSP: `ppsspp_libretro_android.so`
-- GB/GBC: `sameboy_libretro_android.so`
-- GBA: `mgba_libretro_android.so`
+- PSP: `libppsspp_libretro_android.so`
+- GB/GBC: `libsameboy_libretro_android.so`
+- GBA: `libmgba_libretro_android.so`
 
 The app uses the GPL-3.0-or-later LibretroDroid frontend. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing builds. The exact core binaries and their source revisions must be pinned and license-audited before bundling. See [CORE_INSTALL_GUIDE.md](CORE_INSTALL_GUIDE.md) for the current manual core import process.
 
