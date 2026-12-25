@@ -26,6 +26,7 @@ class GameActivity : ComponentActivity() {
 
         val uri = intent.data
         val platform = intent.getStringExtra(EXTRA_PLATFORM).orEmpty()
+        val gameName = intent.getStringExtra(EXTRA_GAME_NAME).orEmpty()
         if (uri == null) {
             showMessage("ไม่พบไฟล์เกม")
             return
@@ -43,7 +44,9 @@ class GameActivity : ComponentActivity() {
             return
         }
 
-        val gameFile = File(cacheDir, "current-game.${uri.lastPathSegment?.substringAfterLast('.', "rom") ?: "rom"}")
+        val extension = gameName.substringAfterLast(".", "").lowercase().takeIf { it in setOf("iso", "cso", "gb", "gbc", "gba") }
+            ?: when (platform) { "PSP" -> "iso"; "Game Boy" -> "gb"; "Game Boy Color" -> "gbc"; else -> "gba" }
+        val gameFile = File(cacheDir, "current-game.$extension")
         try {
             contentResolver.openInputStream(uri)?.use { input ->
                 gameFile.outputStream().use { output -> input.copyTo(output) }
@@ -58,6 +61,7 @@ class GameActivity : ComponentActivity() {
                 savesDirectory = saves.absolutePath
                 preferLowLatencyAudio = true
                 rumbleEventsEnabled = true
+                saveRAMState = true
             }
             val root = FrameLayout(this)
             val emulator = GLRetroView(this, data)
@@ -163,5 +167,6 @@ class GameActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PLATFORM = "platform"
+        const val EXTRA_GAME_NAME = "game_name"
     }
 }
