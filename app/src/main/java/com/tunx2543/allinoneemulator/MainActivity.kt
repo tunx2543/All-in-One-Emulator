@@ -546,17 +546,30 @@ private fun EmulatorHome() {
             }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("คลังเกมฟรี / Homebrew", style = MaterialTheme.typography.titleMedium)
-                    Text("เลือกแหล่งเกมที่ผู้พัฒนาหรือชุมชนเผยแพร่ให้ดาวน์โหลด แล้วนำไฟล์เกมกลับมาเพิ่มในคลัง")
-                    Button(onClick = { showHomebrew = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("เลือกเกมฟรีเพื่อดาวน์โหลด")
+                    Text("เลือกเกมฟรีเพื่อเล่น", style = MaterialTheme.typography.titleLarge)
+                    Text("แตะดาวน์โหลดที่เกมที่ต้องการ เกมจะเพิ่มเข้าคลังด้านล่างโดยอัตโนมัติ")
+                    HOME_BREW_GAMES.forEach { game ->
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(game.title, style = MaterialTheme.typography.titleSmall)
+                                    Text(game.platform, style = MaterialTheme.typography.labelSmall)
+                                }
+                                Button(onClick = { downloadHomebrew(game) }, enabled = !busy) {
+                                    Text(if (games.any { it.name == game.fileName }) "อยู่ในคลังแล้ว" else "ดาวน์โหลด")
+                                }
+                            }
+                        }
                     }
-                    Text("ถ้าเกมไม่ขึ้น ให้เปิดคลังเกมฟรีแล้วกดดาวน์โหลดแต่ละเกม จากนั้นเกมจะถูกเพิ่มในรายการด้านล่าง", style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
-                    }, modifier = Modifier.fillMaxWidth()) { Text("เปิดคลังเกม Homebrew PSP") }
-                    Text("มีเกม GB, GBC และ GBA ให้ดาวน์โหลดเข้าคลังโดยตรง • PSP รองรับ ISO / CSO / EBOOT.PBP และมีแหล่ง Homebrew แยก",
-                        style = MaterialTheme.typography.labelSmall)
+                    OutlinedButton(
+                        onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/"))) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("เลือกเกม Homebrew สำหรับ PSP") }
+                    Text("เกม PSP ต้องดาวน์โหลดไฟล์ Homebrew/Demo แล้วกดนำเข้าไฟล์เกม", style = MaterialTheme.typography.bodySmall)
                 }
             }
             Card(Modifier.fillMaxWidth()) {
