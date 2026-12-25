@@ -117,7 +117,7 @@ class GameActivity : ComponentActivity() {
                 }.onSuccess {
                     runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "บันทึกสถานะเกมแล้ว", android.widget.Toast.LENGTH_SHORT).show() }
                 }.onFailure { error ->
-                    runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "บันทึกไม่สำเร็จ: \${error.message}", android.widget.Toast.LENGTH_LONG).show() }
+                    runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "บันทึกไม่สำเร็จ: ${error.message}", android.widget.Toast.LENGTH_LONG).show() }
                 }
             }
         }))
