@@ -2,14 +2,23 @@
 
 Android game-library app for PSP, Game Boy, Game Boy Color, and Game Boy Advance.
 
-## Current status
-This repository begins with an Android application shell: Thai-first library UI and local game-file import. **Emulation is not integrated yet.** A platform is only described as playable after a compatible open-source core is integrated, licensed correctly, and tested on Android.
+## Implemented in the current app shell
+- Thai-first Android library UI.
+- Import local ISO, CSO, GB, GBC, and GBA files through Android's document picker.
+- Persistent library entries across app restarts.
+- Search, platform filters, favorites, and removal from the library.
+- GitHub Actions debug-APK workflow.
+
+## Important: emulation status
+**The current app shell does not run games yet.** The UI can import and organize files, but there is no integrated emulator core or in-app gameplay at this stage. Do not treat a successful APK build as proof that emulation works.
+
+The technical direction and acceptance criteria for integrating real Android cores are documented in [CORE_INTEGRATION_PLAN.md](CORE_INTEGRATION_PLAN.md).
 
 ## Legal content policy
 - No commercial game ROMs, PSP ISOs/CSOs, BIOS, firmware, or copyrighted cover packs are bundled.
-- The downloadable catalog is reserved for homebrew, public-domain, or explicitly redistributable games.
-- Users can import local game files they are legally entitled to use.
-- Core integrations must retain upstream license notices and comply with redistribution terms.
+- A downloadable catalog may contain only homebrew, public-domain, or explicitly redistributable games.
+- Users can import game files they are legally entitled to use.
+- Every core must retain upstream notices and comply with its own redistribution terms.
 
 ## Planned file types
 - PSP: .iso, .cso
@@ -18,6 +27,6 @@ This repository begins with an Android application shell: Thai-first library UI 
 - Game Boy Advance: .gba
 
 ## Build
-Open in Android Studio and build the `app` module. GitHub Actions builds a debug APK on pushes to main.
+Open in Android Studio and build the `app` module, or run the GitHub Actions workflow from the Actions tab. The workflow uploads a debug APK as an artifact when the run succeeds.
 
-See [CORE_POLICY.md](CORE_POLICY.md) for integration and distribution requirements.
+See [CORE_POLICY.md](CORE_POLICY.md) for content rules and [CORE_INTEGRATION_PLAN.md](CORE_INTEGRATION_PLAN.md) for the core integration plan.
