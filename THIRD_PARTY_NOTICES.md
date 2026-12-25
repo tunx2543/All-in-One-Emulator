@@ -12,7 +12,7 @@ The emulator core binaries are **not bundled in this repository or APK at this s
 
 | Platform | Expected core filename | Upstream project | License |
 |---|---|---|---|
-| Game Boy / Game Boy Color | `sameboy_libretro_android.so` | https://github.com/LIJI32/SameBoy | MIT |
+| Game Boy / Game Boy Color | `gambatte_libretro_android.so` | https://github.com/LIJI32/Gambatte | GPL-2.0 |
 | Game Boy Advance | `mgba_libretro_android.so` | https://github.com/mgba-emu/mgba | MPL-2.0 |
 | PSP | `ppsspp_libretro_android.so` | https://github.com/hrydgard/ppsspp | GPL-2.0-or-later |
 
