@@ -24,7 +24,7 @@ For other ABIs, replace `arm64-v8a` with the exact ABI directory shown on the bu
 3. Tap the game.
 4. The app downloads the corresponding core for the detected Android ABI, extracts it, validates the ELF machine type, and launches the game.
 
-The current mapping is PPSSPP for PSP, Gambatte for GB/GBC, and mGBA for GBA. PSP homebrew executables in `.PBP` format are supported as importable files.
+The current mapping is PPSSPP for PSP, Gambatte for GB/GBC, and mGBA for GBA. PSP homebrew executables in `.PBP` format are supported as importable files. ZIP imports are extracted into app-private storage with path-traversal protection and a 512 MB expanded-size limit; the game is launched from its extracted directory so sibling resources remain available.
 
 The app stores the downloaded core in its private storage. It does not execute a core from Downloads directly.
 
