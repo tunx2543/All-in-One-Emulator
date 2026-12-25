@@ -9,7 +9,7 @@ Android game-library and emulator frontend for PSP, Game Boy, Game Boy Color, an
 - LibretroDroid Android frontend dependency.
 - Landscape game-session activity using LibretroDroid's OpenGL view.
 - Touch controls for D-pad, A/B/X/Y, Start, and Select.
-- Homebrew catalog shortcuts for GBA, GB/GBC, and PSP.
+- In-app downloads for selected redistributable GB/GBC/GBA homebrew games, plus a PSP homebrew catalog link.
 - Automatic on-demand download of Android Libretro cores from the official Libretro buildbot, selected by phone ABI, with ELF/CPU-ABI validation.
 - Game-session activity wired to LibretroDroid's OpenGL renderer when a matching core is installed.
 
