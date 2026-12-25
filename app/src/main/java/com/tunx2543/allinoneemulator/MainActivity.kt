@@ -208,6 +208,7 @@ private fun platformFor(name: String): String? = when (name.substringAfterLast('
     else -> null
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EmulatorHome() {
     val context = LocalContext.current
