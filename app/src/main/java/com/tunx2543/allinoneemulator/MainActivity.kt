@@ -54,8 +54,16 @@ private fun coreSpec(platform: String): Pair<String, String>? = when (platform) 
 
 private fun isCompatibleAndroidCore(file: File): Boolean {
     val header = ByteArray(20)
-    val count = FileInputStream(file).use { it.read(header) }
-    if (count < header.size || header[0] != 0x7f.toByte() ||
+    val complete = FileInputStream(file).use { input ->
+        var offset = 0
+        while (offset < header.size) {
+            val read = input.read(header, offset, header.size - offset)
+            if (read < 0) break
+            offset += read
+        }
+        offset == header.size
+    }
+    if (!complete || header[0] != 0x7f.toByte() ||
         header[1] != 'E'.code.toByte() || header[2] != 'L'.code.toByte() ||
         header[3] != 'F'.code.toByte()) return false
     val machine = ByteBuffer.wrap(header, 18, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xffff
@@ -113,7 +121,8 @@ private fun downloadPpssppAssetFile(downloadUrl: String, destination: File) {
 
 private suspend fun downloadPpssppAssets(filesDir: File) = withContext(Dispatchers.IO) {
     val target = File(filesDir, "system/PPSSPP")
-    if (File(target, "ppge_atlas.zim").isFile) return@withContext
+    val installedMarker = File(target, ".assets-installed")
+    if (installedMarker.isFile && File(target, "ppge_atlas.zim").isFile) return@withContext
     fun copyDirectory(apiUrl: String, outputDir: File) {
         outputDir.mkdirs()
         val entries = fetchPpssppAssetIndex(apiUrl)
@@ -133,6 +142,7 @@ private suspend fun downloadPpssppAssets(filesDir: File) = withContext(Dispatche
     }
     copyDirectory("https://api.github.com/repos/hrydgard/ppsspp/contents/assets?ref=master", target)
     if (!File(target, "ppge_atlas.zim").isFile) error("ดาวน์โหลด PSP assets แล้วแต่ไม่พบ ppge_atlas.zim")
+    installedMarker.writeText("source=hrydgard/ppsspp assets; ref=master")
 }
 
 private suspend fun downloadCore(platform: String, filesDir: File): File = withContext(Dispatchers.IO) {
