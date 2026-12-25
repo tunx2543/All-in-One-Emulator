@@ -49,7 +49,7 @@ class GameActivity : ComponentActivity() {
             return
         }
 
-        val extension = gameName.substringAfterLast(".", "").lowercase().takeIf { it in setOf("iso", "cso", "gb", "gbc", "gba") }
+        val extension = gameName.substringAfterLast(".", "").lowercase().takeIf { it in setOf("iso", "cso", "pbp", "gb", "gbc", "gba") }
             ?: when (platform) { "PSP" -> "iso"; "Game Boy" -> "gb"; "Game Boy Color" -> "gbc"; else -> "gba" }
         val gameFile = File(cacheDir, "current-game.$extension")
         try {
