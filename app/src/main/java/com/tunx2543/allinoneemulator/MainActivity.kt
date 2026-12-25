@@ -1,6 +1,7 @@
 package com.tunx2543.allinoneemulator
 
 import android.content.Intent
+import android.widget.Toast
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 private data class GameFile(
     val name: String,
@@ -73,6 +76,39 @@ private fun EmulatorHome() {
     var filter by remember { mutableStateOf("ทั้งหมด") }
     var favoritesOnly by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("เลือก + เพื่อนำเข้าไฟล์เกมจากอุปกรณ์") }
+    var coreTarget by remember { mutableStateOf<String?>(null) }
+    var coreRevision by remember { mutableIntStateOf(0) }
+
+    fun coreFileName(platform: String): String? = when (platform) {
+        "PSP" -> "ppsspp_libretro_android.so"
+        "Game Boy", "Game Boy Color" -> "sameboy_libretro_android.so"
+        "Game Boy Advance" -> "mgba_libretro_android.so"
+        else -> null
+    }
+
+    fun coreInstalled(platform: String): Boolean {
+        coreRevision
+        return coreFileName(platform)?.let { File(context.filesDir, "cores/$it").isFile } == true
+    }
+
+    val corePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val target = coreTarget
+        if (uri != null && target != null) {
+            runCatching {
+                val name = coreFileName(target) ?: error("ไม่รู้จักระบบเกม")
+                val directory = File(context.filesDir, "cores").apply { mkdirs() }
+                val destination = File(directory, name)
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    destination.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("อ่านไฟล์ Core ไม่ได้")
+                coreRevision++
+                notice = "ติดตั้ง Core สำหรับ $target แล้ว"
+            }.onFailure {
+                notice = "ติดตั้ง Core ไม่สำเร็จ: ${it.message}"
+            }
+        }
+        coreTarget = null
+    }
 
     fun persist() {
         val json = JSONArray()
@@ -163,6 +199,38 @@ private fun EmulatorHome() {
                     }
                 }
             }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Emulator Core", style = MaterialTheme.typography.titleMedium)
+                    Text("นำเข้าไฟล์ Core .so ที่คอมไพล์สำหรับ Android และ CPU ของเครื่อง")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("PSP", "Game Boy", "Game Boy Advance").forEach { system ->
+                            OutlinedButton(
+                                onClick = {
+                                    coreTarget = system
+                                    corePicker.launch(arrayOf("*/*"))
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    when (system) {
+                                        "Game Boy" -> "GB/GBC"
+                                        "Game Boy Advance" -> "GBA"
+                                        else -> "PSP"
+                                    },
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "สถานะ: PSP ${if (coreInstalled("PSP")) "พร้อม" else "ยังไม่มี"} • GB/GBC ${if (coreInstalled("Game Boy")) "พร้อม" else "ยังไม่มี"} • GBA ${if (coreInstalled("Game Boy Advance")) "พร้อม" else "ยังไม่มี"}",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
             Text(notice, style = MaterialTheme.typography.bodySmall)
             if (visibleGames.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -176,8 +244,19 @@ private fun EmulatorHome() {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(visibleGames, key = { it.uri.toString() }) { game ->
                         ListItem(
+                            modifier = Modifier.clickable {
+                                if (!coreInstalled(game.platform)) {
+                                    notice = "ยังไม่มี Core สำหรับ ${game.platform} กรุณานำเข้าไฟล์ Core ก่อน"
+                                } else {
+                                    context.startActivity(
+                                        Intent(context, GameActivity::class.java)
+                                            .setData(game.uri)
+                                            .putExtra(GameActivity.EXTRA_PLATFORM, game.platform)
+                                    )
+                                }
+                            },
                             headlineContent = { Text(game.name, maxLines = 1) },
-                            supportingContent = { Text(game.platform) },
+                            supportingContent = { Text("${game.platform} • แตะเพื่อเล่น") },
                             leadingContent = { Icon(Icons.Default.Gamepad, contentDescription = null) },
                             trailingContent = {
                                 Row {
@@ -206,7 +285,7 @@ private fun EmulatorHome() {
                 }
             }
             Text(
-                "สถานะ: ยังไม่เปิดเล่น — กำลังเชื่อม Emulator Core จริงก่อนเปิดใช้",
+                "แตะเกมเพื่อเปิดเล่นเมื่อมี Core ที่ตรงกับระบบและสถาปัตยกรรมของเครื่อง",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary
             )
