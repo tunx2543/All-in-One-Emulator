@@ -12,9 +12,9 @@ The emulator core binaries are **not bundled in this repository or APK**. The ap
 
 | Platform | Expected core filename | Upstream project | License |
 |---|---|---|---|
-| Game Boy / Game Boy Color | `gambatte_libretro_android.so` | https://github.com/libretro/gambatte-libretro | GPL-2.0 |
-| Game Boy Advance | `mgba_libretro_android.so` | https://github.com/mgba-emu/mgba | MPL-2.0 |
-| PSP | `ppsspp_libretro_android.so` | https://github.com/hrydgard/ppsspp | GPL-2.0-or-later |
+| Game Boy / Game Boy Color | `libgambatte_libretro_android.so` | https://github.com/libretro/gambatte-libretro | GPL-2.0 |
+| Game Boy Advance | `libmgba_libretro_android.so` | https://github.com/mgba-emu/mgba | MPL-2.0 |
+| PSP | `libppsspp_libretro_android.so` | https://github.com/hrydgard/ppsspp | GPL-2.0-or-later |
 
 The license table describes the upstream projects. A particular Libretro build may include additional dependencies and notices; inspect the exact binary's corresponding source revision and license files before redistributing it.
 
