@@ -182,6 +182,7 @@ private fun EmulatorHome() {
                 val intent = Intent(context, GameActivity::class.java)
                     .setData(game.uri)
                     .putExtra(GameActivity.EXTRA_PLATFORM, game.platform)
+                    .putExtra(GameActivity.EXTRA_GAME_NAME, game.name)
                 context.startActivity(intent)
                 notice = "เปิดเกมแล้ว: ${game.name}"
             } catch (error: Exception) {
