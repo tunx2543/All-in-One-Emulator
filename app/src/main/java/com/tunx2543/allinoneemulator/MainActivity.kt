@@ -410,7 +410,10 @@ private fun EmulatorHome() {
     }
 
     LaunchedEffect(Unit) {
-        if (!prefs.getBoolean("starter_homebrew_installed_v1", false) && !busy) {
+        val starterGamesNeedRepair = HOME_BREW_GAMES.any { game ->
+            !File(context.filesDir, "homebrew/${game.fileName}").isFile || games.none { it.name == game.fileName }
+        }
+        if ((!prefs.getBoolean("starter_homebrew_installed_v1", false) || starterGamesNeedRepair) && !busy) {
             busy = true
             try {
                 var installed = 0
@@ -509,7 +512,7 @@ private fun EmulatorHome() {
                 Text("คลังเกมพกพา", style = MaterialTheme.typography.labelSmall)
             }
         }, actions = {
-            IconButton(onClick = { picker.launch(arrayOf("*/*")) }) {
+            IconButton(onClick = { runCatching { picker.launch(arrayOf("*/*")) }.onFailure { notice = "เปิดตัวเลือกไฟล์ไม่ได้ กรุณาลองใหม่" } }) {
                 Icon(Icons.Default.Add, contentDescription = "นำเข้าเกม")
             }
         })
@@ -534,10 +537,10 @@ private fun EmulatorHome() {
                         Text("คลังเกมของฉัน", style = MaterialTheme.typography.titleLarge)
                         Text("${games.size} เกม • PSP / GB / GBC / GBA")
                     }
-                    Button(onClick = { picker.launch(arrayOf("*/*")) }) {
+                    Button(onClick = { runCatching { picker.launch(arrayOf("*/*")) }.onFailure { notice = "เปิดตัวเลือกไฟล์ไม่ได้ กรุณาลองใหม่" } }) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("นำเข้า")
+                        Text("นำเข้าไฟล์เกม")
                     }
                 }
             }
@@ -546,8 +549,9 @@ private fun EmulatorHome() {
                     Text("คลังเกมฟรี / Homebrew", style = MaterialTheme.typography.titleMedium)
                     Text("เลือกแหล่งเกมที่ผู้พัฒนาหรือชุมชนเผยแพร่ให้ดาวน์โหลด แล้วนำไฟล์เกมกลับมาเพิ่มในคลัง")
                     Button(onClick = { showHomebrew = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("เปิดคลังเกมฟรี / ดาวน์โหลดเข้าแอป")
+                        Text("เลือกเกมฟรีเพื่อดาวน์โหลด")
                     }
+                    Text("ถ้าเกมไม่ขึ้น ให้เปิดคลังเกมฟรีแล้วกดดาวน์โหลดแต่ละเกม จากนั้นเกมจะถูกเพิ่มในรายการด้านล่าง", style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.ppsspp.org/gethomebrew/")))
                     }, modifier = Modifier.fillMaxWidth()) { Text("เปิดคลังเกม Homebrew PSP") }
