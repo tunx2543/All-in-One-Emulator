@@ -8,17 +8,18 @@ Android game-library and emulator frontend for PSP, Game Boy, Game Boy Color, an
 - Persistent library entries, search, platform filters, favorites, and removal.
 - LibretroDroid Android frontend dependency.
 - Landscape game-session activity using LibretroDroid's OpenGL view.
-- Import slots for Android Libretro core shared libraries.
+- Import slots for Android Libretro core shared libraries, with ELF/CPU-ABI validation.
+- Game-session activity wired to LibretroDroid's OpenGL renderer when a matching core is installed.
 
 ## Current limitations
-**This is not yet a ready-to-play all-in-one emulator APK.** Emulator core binaries are not bundled. To test a game session, the matching Android `.so` core must first be supplied and imported for the device ABI. No core download, license/source verification, or physical-device gameplay test has been completed yet.
+**This is not yet a ready-to-play all-in-one emulator APK.** Emulator core binaries are not bundled and must currently be imported manually. The game-session path is connected to LibretroDroid, but no end-to-end gameplay test has been completed. PSP helper assets are also not installed automatically.
 
 Expected core names:
 - PSP: `ppsspp_libretro_android.so`
 - GB/GBC: `sameboy_libretro_android.so`
 - GBA: `mgba_libretro_android.so`
 
-The app uses the GPL-3.0-or-later LibretroDroid frontend. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing builds. The exact core binaries and their source revisions must be pinned and license-audited before bundling.
+The app uses the GPL-3.0-or-later LibretroDroid frontend. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing builds. The exact core binaries and their source revisions must be pinned and license-audited before bundling. See [CORE_INSTALL_GUIDE.md](CORE_INSTALL_GUIDE.md) for the current manual core import process.
 
 ## Legal content policy
 - No commercial game ROMs, PSP ISOs/CSOs, BIOS, firmware, or copyrighted cover packs are bundled.
@@ -33,3 +34,4 @@ See:
 - [CORE_POLICY.md](CORE_POLICY.md)
 - [CORE_INTEGRATION_PLAN.md](CORE_INTEGRATION_PLAN.md)
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- [CORE_INSTALL_GUIDE.md](CORE_INSTALL_GUIDE.md)
