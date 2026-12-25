@@ -19,6 +19,7 @@ import java.io.File
 class GameActivity : ComponentActivity() {
     private var retroView: GLRetroView? = null
     private var sramFile: File? = null
+    private var stateFile: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +62,7 @@ class GameActivity : ComponentActivity() {
             val saveKey = gameName.substringBeforeLast(".", gameName).replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "game" }
             val batterySave = File(saves, "$saveKey.srm")
             sramFile = batterySave
+            stateFile = File(File(filesDir, "savestates").apply { mkdirs() }, "$saveKey.slot1.state")
             val data = GLRetroViewData(this).apply {
                 coreFilePath = core.absolutePath
                 gameFilePath = gameFile.absolutePath
@@ -78,6 +80,7 @@ class GameActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
             addTouchControls(root, emulator)
+            addSaveStateControls(root, emulator)
             setContentView(root)
             lifecycle.addObserver(emulator)
 
@@ -88,6 +91,58 @@ class GameActivity : ComponentActivity() {
         }
     }
 
+    private fun addSaveStateControls(root: FrameLayout, emulator: GLRetroView) {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        fun action(label: String, onClick: () -> Unit): TextView = TextView(this).apply {
+            text = label
+            textSize = 13f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(18, 10, 18, 10)
+            setBackgroundResource(android.R.drawable.btn_default)
+            alpha = 0.82f
+            setOnClickListener { onClick() }
+        }
+        bar.addView(action("SAVE", {
+            val target = stateFile ?: return@action
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching {
+                    val bytes = emulator.serializeState()
+                    if (bytes.isEmpty()) error("เกมนี้ไม่รองรับ Save State")
+                    target.parentFile?.mkdirs()
+                    target.writeBytes(bytes)
+                }.onSuccess {
+                    runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "บันทึกสถานะเกมแล้ว", android.widget.Toast.LENGTH_SHORT).show() }
+                }.onFailure { error ->
+                    runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "บันทึกไม่สำเร็จ: \${error.message}", android.widget.Toast.LENGTH_LONG).show() }
+                }
+            }
+        }))
+        bar.addView(action("LOAD", {
+            val source = stateFile ?: return@action
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching {
+                    if (!source.isFile) error("ยังไม่มีไฟล์บันทึก")
+                    if (!emulator.unserializeState(source.readBytes())) error("โหลดสถานะเกมไม่สำเร็จ")
+                }.onSuccess {
+                    runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "โหลดสถานะเกมแล้ว", android.widget.Toast.LENGTH_SHORT).show() }
+                }.onFailure { error ->
+                    runOnUiThread { android.widget.Toast.makeText(this@GameActivity, "โหลดไม่สำเร็จ: \${error.message}", android.widget.Toast.LENGTH_LONG).show() }
+                }
+            }
+        }))
+        val params = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        )
+        params.topMargin = 12
+        root.addView(bar, params)
+    }
+
     private fun addTouchControls(root: FrameLayout, emulator: GLRetroView) {
         fun button(label: String, keyCode: Int): TextView = TextView(this).apply {
             text = label
@@ -96,12 +151,19 @@ class GameActivity : ComponentActivity() {
             gravity = Gravity.CENTER
             setBackgroundResource(android.R.drawable.btn_default)
             alpha = 0.72f
+            val mappedKey = when (keyCode) {
+                KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
+                KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
+                KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
+                KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
+                else -> keyCode
+            }
             setOnTouchListener { _, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN ->
-                        emulator.sendKeyEvent(KeyEvent.ACTION_DOWN, keyCode)
+                        emulator.sendKeyEvent(KeyEvent.ACTION_DOWN, mappedKey)
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_UP ->
-                        emulator.sendKeyEvent(KeyEvent.ACTION_UP, keyCode)
+                        emulator.sendKeyEvent(KeyEvent.ACTION_UP, mappedKey)
                 }
                 true
             }
