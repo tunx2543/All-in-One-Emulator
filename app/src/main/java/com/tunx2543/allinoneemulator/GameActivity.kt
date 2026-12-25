@@ -9,12 +9,16 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import java.io.File
 
 class GameActivity : ComponentActivity() {
     private var retroView: GLRetroView? = null
+    private var sramFile: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,9 +37,9 @@ class GameActivity : ComponentActivity() {
         }
 
         val coreName = when (platform) {
-            "PSP" -> "ppsspp_libretro_android.so"
-            "Game Boy", "Game Boy Color" -> "gambatte_libretro_android.so"
-            "Game Boy Advance" -> "mgba_libretro_android.so"
+            "PSP" -> "libppsspp_libretro_android.so"
+            "Game Boy", "Game Boy Color" -> "libgambatte_libretro_android.so"
+            "Game Boy Advance" -> "libmgba_libretro_android.so"
             else -> null
         }
         val core = coreName?.let { File(filesDir, "cores/$it") }
@@ -54,6 +58,8 @@ class GameActivity : ComponentActivity() {
 
             val saves = File(filesDir, "saves").apply { mkdirs() }
             val system = File(filesDir, "system").apply { mkdirs() }
+            val batterySave = File(saves, "${gameFile.nameWithoutExtension}.srm")
+            sramFile = batterySave
             val data = GLRetroViewData(this).apply {
                 coreFilePath = core.absolutePath
                 gameFilePath = gameFile.absolutePath
@@ -61,7 +67,7 @@ class GameActivity : ComponentActivity() {
                 savesDirectory = saves.absolutePath
                 preferLowLatencyAudio = true
                 rumbleEventsEnabled = true
-                saveRAMState = true
+                saveRAMState = batterySave.takeIf { it.isFile }?.readBytes()
             }
             val root = FrameLayout(this)
             val emulator = GLRetroView(this, data)
@@ -148,6 +154,19 @@ class GameActivity : ComponentActivity() {
         if (event.keyCode !in supported) return super.dispatchKeyEvent(event)
         view.sendKeyEvent(event.action, event.keyCode)
         return true
+    }
+
+    override fun onPause() {
+        val view = retroView
+        val saveFile = sramFile
+        if (view != null && saveFile != null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching { view.serializeSRAM() }.onSuccess { bytes ->
+                    if (bytes.isNotEmpty()) runCatching { saveFile.writeBytes(bytes) }
+                }
+            }
+        }
+        super.onPause()
     }
 
     private fun showMessage(message: String) {
