@@ -153,7 +153,14 @@ class GameActivity : ComponentActivity() {
             KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2
         )
         if (event.keyCode !in supported) return super.dispatchKeyEvent(event)
-        view.sendKeyEvent(event.action, event.keyCode)
+        val mappedKey = when (event.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
+            KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
+            KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
+            KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
+            else -> event.keyCode
+        }
+        view.sendKeyEvent(event.action, mappedKey)
         return true
     }
 
