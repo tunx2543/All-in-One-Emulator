@@ -306,7 +306,7 @@ private fun EmulatorHome() {
         busy = true
         scope.launch {
             try {
-                notice = "กำลังดาวน์โหลด \${game.title}..."
+                notice = "กำลังดาวน์โหลด ${game.title}..."
                 val file = withContext(Dispatchers.IO) {
                     val directory = File(context.filesDir, "homebrew").apply { mkdirs() }
                     val target = File(directory, game.fileName)
