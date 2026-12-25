@@ -44,7 +44,7 @@ class GameActivity : ComponentActivity() {
         }
         val core = coreName?.let { File(filesDir, "cores/$it") }
         if (core == null || !core.isFile) {
-            showMessage("ยังไม่มี Emulator Core สำหรับ $platform\nกลับไปนำเข้าไฟล์ Core ที่ถูกต้องก่อน")
+            showMessage("ยังไม่มี Emulator Core สำหรับ $platform\nกลับไปหน้าคลังเกมและตรวจสอบการเชื่อมต่ออินเทอร์เน็ต")
             return
         }
 
@@ -58,7 +58,8 @@ class GameActivity : ComponentActivity() {
 
             val saves = File(filesDir, "saves").apply { mkdirs() }
             val system = File(filesDir, "system").apply { mkdirs() }
-            val batterySave = File(saves, "${gameFile.nameWithoutExtension}.srm")
+            val saveKey = gameName.substringBeforeLast(".", gameName).replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "game" }
+            val batterySave = File(saves, "$saveKey.srm")
             sramFile = batterySave
             val data = GLRetroViewData(this).apply {
                 coreFilePath = core.absolutePath
