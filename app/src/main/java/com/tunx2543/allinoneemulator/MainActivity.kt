@@ -69,6 +69,72 @@ private fun isCompatibleAndroidCore(file: File): Boolean {
     return machine == expected
 }
 
+private fun fetchPpssppAssetIndex(apiUrl: String): JSONArray {
+    val connection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 20000
+        readTimeout = 60000
+        setRequestProperty("User-Agent", "All-in-One-Emulator/0.1")
+        setRequestProperty("Accept", "application/vnd.github+json")
+    }
+    try {
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            error("อ่านรายการ PSP assets ไม่สำเร็จ (HTTP ${connection.responseCode})")
+        }
+        return JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private fun downloadPpssppAssetFile(downloadUrl: String, destination: File) {
+    if (destination.isFile && destination.length() > 0) return
+    destination.parentFile?.mkdirs()
+    val temp = File(destination.parentFile, destination.name + ".download")
+    val connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 20000
+        readTimeout = 60000
+        setRequestProperty("User-Agent", "All-in-One-Emulator/0.1")
+    }
+    try {
+        if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+            error("ดาวน์โหลด PSP asset ไม่สำเร็จ (HTTP ${connection.responseCode})")
+        }
+        connection.inputStream.use { input -> temp.outputStream().buffered().use { output -> input.copyTo(output) } }
+        if (!temp.isFile || temp.length() == 0L) error("ไฟล์ PSP asset ว่างเปล่า")
+        if (destination.exists()) destination.delete()
+        if (!temp.renameTo(destination)) {
+            temp.copyTo(destination, overwrite = true)
+            temp.delete()
+        }
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private suspend fun downloadPpssppAssets(filesDir: File) = withContext(Dispatchers.IO) {
+    val target = File(filesDir, "system/PPSSPP")
+    if (File(target, "ppge_atlas.zim").isFile) return@withContext
+    fun copyDirectory(apiUrl: String, outputDir: File) {
+        outputDir.mkdirs()
+        val entries = fetchPpssppAssetIndex(apiUrl)
+        for (index in 0 until entries.length()) {
+            val item = entries.getJSONObject(index)
+            val name = item.optString("name")
+            when (item.optString("type")) {
+                "dir" -> copyDirectory(item.getString("url"), File(outputDir, name))
+                "file" -> {
+                    val downloadUrl = item.optString("download_url")
+                    if (downloadUrl.startsWith("https://raw.githubusercontent.com/")) {
+                        downloadPpssppAssetFile(downloadUrl, File(outputDir, name))
+                    }
+                }
+            }
+        }
+    }
+    copyDirectory("https://api.github.com/repos/hrydgard/ppsspp/contents/assets?ref=master", target)
+    if (!File(target, "ppge_atlas.zim").isFile) error("ดาวน์โหลด PSP assets แล้วแต่ไม่พบ ppge_atlas.zim")
+}
+
 private suspend fun downloadCore(platform: String, filesDir: File): File = withContext(Dispatchers.IO) {
     val spec = coreSpec(platform) ?: error("ไม่รองรับระบบนี้")
     val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: error("ตรวจสอบ CPU ของเครื่องไม่ได้")
@@ -176,6 +242,10 @@ private fun EmulatorHome() {
                     notice = "กำลังดาวน์โหลด Emulator Core สำหรับ ${game.platform}..."
                     downloadCore(game.platform, context.filesDir)
                     coreRevision++
+                }
+                if (game.platform == "PSP") {
+                    notice = "กำลังเตรียมไฟล์ระบบ PPSSPP สำหรับเกม PSP..."
+                    downloadPpssppAssets(context.filesDir)
                 }
                 notice = "กำลังเปิด ${game.name}..."
                 val intent = Intent(context, GameActivity::class.java)
