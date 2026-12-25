@@ -4,6 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -30,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 private data class GameFile(
     val name: String,
@@ -40,6 +44,24 @@ private data class GameFile(
 
 private const val PREFS = "game_library"
 private const val LIBRARY_KEY = "games"
+
+private fun isCompatibleAndroidCore(file: File): Boolean {
+    val header = ByteArray(20)
+    val count = FileInputStream(file).use { it.read(header) }
+    if (count < header.size) return false
+    if (header[0] != 0x7f.toByte() || header[1] != 'E'.code.toByte() ||
+        header[2] != 'L'.code.toByte() || header[3] != 'F'.code.toByte()
+    ) return false
+    val machine = ByteBuffer.wrap(header, 18, 2).order(ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xffff
+    val expected = when (Build.SUPPORTED_ABIS.firstOrNull()) {
+        "arm64-v8a" -> 183
+        "armeabi-v7a", "armeabi" -> 40
+        "x86_64" -> 62
+        "x86" -> 3
+        else -> return false
+    }
+    return machine == expected
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,12 +117,24 @@ private fun EmulatorHome() {
         val target = coreTarget
         if (uri != null && target != null) {
             runCatching {
+                val displayName = context.contentResolver.query(
+                    uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }.orEmpty()
+                require(displayName.endsWith(".so", ignoreCase = true)) {
+                    "เลือกไฟล์ไลบรารี .so เท่านั้น"
+                }
                 val name = coreFileName(target) ?: error("ไม่รู้จักระบบเกม")
                 val directory = File(context.filesDir, "cores").apply { mkdirs() }
                 val destination = File(directory, name)
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     destination.outputStream().use { output -> input.copyTo(output) }
                 } ?: error("อ่านไฟล์ Core ไม่ได้")
+                if (!isCompatibleAndroidCore(destination)) {
+                    destination.delete()
+                    error("ไฟล์ Core ไม่ใช่ ELF หรือไม่ตรงกับ CPU ของอุปกรณ์")
+                }
                 coreRevision++
                 notice = "ติดตั้ง Core สำหรับ $target แล้ว"
             }.onFailure {
