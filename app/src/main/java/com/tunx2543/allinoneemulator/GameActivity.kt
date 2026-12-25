@@ -51,11 +51,16 @@ class GameActivity : ComponentActivity() {
 
         val extension = gameName.substringAfterLast(".", "").lowercase().takeIf { it in setOf("iso", "cso", "pbp", "gb", "gbc", "gba") }
             ?: when (platform) { "PSP" -> "iso"; "Game Boy" -> "gb"; "Game Boy Color" -> "gbc"; else -> "gba" }
-        val gameFile = File(cacheDir, "current-game.$extension")
+        val gameFile = if (uri.scheme == "file") {
+            File(uri.path ?: throw IllegalStateException("ไม่พบตำแหน่งไฟล์เกม"))
+        } else {
+            File(cacheDir, "current-game.$extension").also { target ->
+                contentResolver.openInputStream(uri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("เปิดไฟล์เกมไม่ได้")
+            }
+        }
         try {
-            contentResolver.openInputStream(uri)?.use { input ->
-                gameFile.outputStream().use { output -> input.copyTo(output) }
-            } ?: throw IllegalStateException("เปิดไฟล์เกมไม่ได้")
 
             val saves = File(filesDir, "saves").apply { mkdirs() }
             val system = File(filesDir, "system").apply { mkdirs() }
