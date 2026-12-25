@@ -42,4 +42,4 @@ A platform is not marked playable until all of the following pass:
 
 ## Current status
 
-The app currently provides a Thai library UI, local file import, persistent library entries, platform filters, favorites, and removal from the library. It now downloads Gambatte, mGBA, and PPSSPP Android cores on demand and fetches PPSSPP helper assets for PSP. Battery SRAM persistence is wired. End-to-end gameplay on a physical Android device has not yet been verified; the acceptance criteria above remain open.
+The app currently provides a Thai library UI, local file import, persistent library entries, platform filters, favorites, and removal from the library. It now downloads Gambatte, mGBA, and PPSSPP Android cores on demand and fetches PPSSPP helper assets for PSP. Battery SRAM persistence and Save/Load State slot 1 controls are wired. Selected redistributable GB/GBC/GBA homebrew games can be downloaded in-app; PSP PBP files and ZIP packages containing EBOOT.PBP can be imported. End-to-end gameplay on a physical Android device has not yet been verified; the acceptance criteria above remain open.
