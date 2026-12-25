@@ -11,7 +11,7 @@ https://buildbot.libretro.com/nightly/android/latest/
 
 For arm64-v8a, the current official core archive paths are:
 
-- GB / GBC (SameBoy): https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/sameboy_libretro_android.so.zip
+- GB / GBC (Gambatte): https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/gambatte_libretro_android.so.zip
 - GBA (mGBA): https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/mgba_libretro_android.so.zip
 - PSP (PPSSPP): https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/ppsspp_libretro_android.so.zip
 
@@ -24,7 +24,7 @@ For other ABIs, replace `arm64-v8a` with the exact ABI directory shown on the bu
 3. Tap the game.
 4. The app downloads the corresponding core for the detected Android ABI, extracts it, validates the ELF machine type, and launches the game.
 
-The current mapping is PPSSPP for PSP, SameBoy for GB/GBC, and mGBA for GBA.
+The current mapping is PPSSPP for PSP, Gambatte for GB/GBC, and mGBA for GBA.
 
 The app stores the downloaded core in its private storage. It does not execute a core from Downloads directly.
 
