@@ -326,12 +326,12 @@ private fun EmulatorHome() {
                 }
                 val gameUri = Uri.fromFile(eboot)
                 if (games.none { it.uri == gameUri }) {
-                    games.add(GameFile("\${archiveName.substringBeforeLast(".")}.pbp", gameUri, "PSP"))
+                    games.add(GameFile("${archiveName.substringBeforeLast(".")}.pbp", gameUri, "PSP"))
                     persist()
                 }
-                notice = "เพิ่ม PSP Homebrew เข้าในคลังแล้ว: \${eboot.parentFile?.name}"
+                notice = "เพิ่ม PSP Homebrew เข้าในคลังแล้ว: ${eboot.parentFile?.name}"
             } catch (error: Exception) {
-                notice = "นำเข้า PSP ZIP ไม่สำเร็จ: \${error.message ?: "ข้อผิดพลาด"}"
+                notice = "นำเข้า PSP ZIP ไม่สำเร็จ: ${error.message ?: "ข้อผิดพลาด"}"
             } finally {
                 busy = false
             }
