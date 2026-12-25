@@ -32,7 +32,7 @@ The app stores the downloaded core in its private storage. It does not execute a
 
 - Buildbot's `latest` directory is a moving nightly target. It is suitable for local testing, not a pinned production release.
 - This project has not yet pinned the exact source commit corresponding to a downloaded nightly binary or packaged its complete corresponding source and notices.
-- PSP's PPSSPP core also needs its upstream helper assets for full functionality. Those are not installed automatically yet.
+- For PSP, the app also downloads the upstream PPSSPP `assets` directory into `system/PPSSPP` on first launch. This is separate from copyrighted PSP game images and does not include a proprietary PSP BIOS dump.
 - The import flow validates the ELF header and CPU ABI only. It cannot guarantee that a core is genuine, compatible, or safe.
 - Do not install core binaries from untrusted sites. Review the license and corresponding-source obligations before redistribution.
 - Automatic downloads and the launch pipeline still need physical-device testing with legally redistributable homebrew test games before any system can be declared fully supported.
