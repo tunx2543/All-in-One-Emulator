@@ -283,20 +283,79 @@ private fun EmulatorHome() {
         }
     }
 
+    fun importPspHomebrewZip(uri: Uri, archiveName: String) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                notice = "กำลังแตกไฟล์ PSP Homebrew..."
+                val eboot = withContext(Dispatchers.IO) {
+                    val safeName = archiveName.substringBeforeLast(".").replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "PSP_Homebrew" }
+                    val root = File(context.filesDir, "psp_homebrew/$safeName").apply { mkdirs() }
+                    val rootPath = root.canonicalPath + File.separator
+                    var expanded = 0L
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        ZipInputStream(input.buffered()).use { zip ->
+                            while (true) {
+                                val entry = zip.nextEntry ?: break
+                                val output = File(root, entry.name).canonicalFile
+                                if (!output.path.startsWith(rootPath) && output.path != root.canonicalPath) {
+                                    error("ไฟล์ ZIP มีเส้นทางไม่ปลอดภัย")
+                                }
+                                if (entry.isDirectory) {
+                                    output.mkdirs()
+                                } else {
+                                    output.parentFile?.mkdirs()
+                                    output.outputStream().buffered().use { stream ->
+                                        val buffer = ByteArray(8192)
+                                        while (true) {
+                                            val count = zip.read(buffer)
+                                            if (count < 0) break
+                                            expanded += count
+                                            if (expanded > 512L * 1024L * 1024L) error("ไฟล์ PSP ZIP ใหญ่เกิน 512 MB")
+                                            stream.write(buffer, 0, count)
+                                        }
+                                    }
+                                }
+                                zip.closeEntry()
+                            }
+                        }
+                    } ?: error("อ่านไฟล์ ZIP ไม่ได้")
+                    root.walkTopDown().firstOrNull { it.isFile && it.name.equals("EBOOT.PBP", ignoreCase = true) }
+                        ?: error("ไม่พบ EBOOT.PBP ใน ZIP นี้")
+                }
+                val gameUri = Uri.fromFile(eboot)
+                if (games.none { it.uri == gameUri }) {
+                    games.add(GameFile("\${archiveName.substringBeforeLast(".")}.pbp", gameUri, "PSP"))
+                    persist()
+                }
+                notice = "เพิ่ม PSP Homebrew เข้าในคลังแล้ว: \${eboot.parentFile?.name}"
+            } catch (error: Exception) {
+                notice = "นำเข้า PSP ZIP ไม่สำเร็จ: \${error.message ?: "ข้อผิดพลาด"}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val name = runCatching {
                 context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
             }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "game-file"
-            val platform = platformFor(name)
-            if (platform == null) notice = "ไฟล์นี้ยังไม่รองรับ: $name"
-            else if (games.any { it.uri == uri }) notice = "ไฟล์นี้อยู่ในคลังแล้ว"
-            else {
-                runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                games.add(GameFile(name, uri, platform))
-                persist()
-                notice = "เพิ่มเข้าในคลังแล้ว: $name"
+            if (name.substringAfterLast(".", "").equals("zip", ignoreCase = true)) {
+                importPspHomebrewZip(uri, name)
+            } else {
+                val platform = platformFor(name)
+                if (platform == null) notice = "ไฟล์นี้ยังไม่รองรับ: $name"
+                else if (games.any { it.uri == uri }) notice = "ไฟล์นี้อยู่ในคลังแล้ว"
+                else {
+                    runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    games.add(GameFile(name, uri, platform))
+                    persist()
+                    notice = "เพิ่มเข้าในคลังแล้ว: $name"
+                }
             }
         }
     }
