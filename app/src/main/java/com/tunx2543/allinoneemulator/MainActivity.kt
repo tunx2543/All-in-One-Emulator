@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -48,7 +47,7 @@ private const val LIBRARY_KEY = "games"
 
 private fun coreSpec(platform: String): Pair<String, String>? = when (platform) {
     "PSP" -> "ppsspp" to "ppsspp_libretro_android.so"
-    "Game Boy", "Game Boy Color" -> "sameboy" to "sameboy_libretro_android.so"
+    "Game Boy", "Game Boy Color" -> "gambatte" to "gambatte_libretro_android.so"
     "Game Boy Advance" -> "mgba" to "mgba_libretro_android.so"
     else -> null
 }
