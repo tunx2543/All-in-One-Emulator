@@ -34,7 +34,7 @@ class GameActivity : ComponentActivity() {
 
         val coreName = when (platform) {
             "PSP" -> "ppsspp_libretro_android.so"
-            "Game Boy", "Game Boy Color" -> "sameboy_libretro_android.so"
+            "Game Boy", "Game Boy Color" -> "gambatte_libretro_android.so"
             "Game Boy Advance" -> "mgba_libretro_android.so"
             else -> null
         }
