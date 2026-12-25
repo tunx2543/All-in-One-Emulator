@@ -8,16 +8,18 @@ Android game-library and emulator frontend for PSP, Game Boy, Game Boy Color, an
 - Persistent library entries, search, platform filters, favorites, and removal.
 - LibretroDroid Android frontend dependency.
 - Landscape game-session activity using LibretroDroid's OpenGL view.
-- Import slots for Android Libretro core shared libraries, with ELF/CPU-ABI validation.
+- Touch controls for D-pad, A/B/X/Y, Start, and Select.
+- Homebrew catalog shortcuts for GBA, GB/GBC, and PSP.
+- Automatic on-demand download of Android Libretro cores from the official Libretro buildbot, selected by phone ABI, with ELF/CPU-ABI validation.
 - Game-session activity wired to LibretroDroid's OpenGL renderer when a matching core is installed.
 
 ## Current limitations
-**This is not yet a ready-to-play all-in-one emulator APK.** Emulator core binaries are not bundled and must currently be imported manually. The game-session path is connected to LibretroDroid, but no end-to-end gameplay test has been completed. Save-state UI, automatic core downloads, and PSP helper assets are not implemented yet. Touch controls have been added but still require device testing.
+**This is still a development build, not yet verified as fully playable.** Core downloads are automatic on first launch from the official Libretro Android buildbot, but each system still needs end-to-end testing on a real device. The Homebrew section links to community/author catalogs; users download game files from those sources and import them. Save-state UI and PSP helper assets are not implemented yet. Touch controls still require device testing.
 
 Expected core names:
-- PSP: `libppsspp_libretro_android.so`
-- GB/GBC: `libsameboy_libretro_android.so`
-- GBA: `libmgba_libretro_android.so`
+- PSP: `ppsspp_libretro_android.so`
+- GB/GBC: `sameboy_libretro_android.so`
+- GBA: `mgba_libretro_android.so`
 
 The app uses the GPL-3.0-or-later LibretroDroid frontend. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing builds. The exact core binaries and their source revisions must be pinned and license-audited before bundling. See [CORE_INSTALL_GUIDE.md](CORE_INSTALL_GUIDE.md) for the current manual core import process.
 
