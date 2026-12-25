@@ -4,17 +4,18 @@ Android game-library and emulator frontend for PSP, Game Boy, Game Boy Color, an
 
 ## Implemented
 - Thai-first Android library UI.
-- Import local ISO, CSO, GB, GBC, and GBA files through Android's document picker.
+- Import local ISO, CSO, PBP, ZIP (PSP homebrew), GB, GBC, and GBA files; safely unpack PSP homebrew ZIP archives containing EBOOT.PBP through Android's document picker.
 - Persistent library entries, search, platform filters, favorites, and removal.
 - LibretroDroid Android frontend dependency.
 - Landscape game-session activity using LibretroDroid's OpenGL view.
 - Touch controls for D-pad, A/B/X/Y, Start, and Select.
 - In-app downloads for selected redistributable GB/GBC/GBA homebrew games, plus a PSP homebrew catalog link.
+- Save/Load State slot 1 controls and per-game battery SRAM persistence.
 - Automatic on-demand download of Android Libretro cores from the official Libretro buildbot, selected by phone ABI, with ELF/CPU-ABI validation.
 - Game-session activity wired to LibretroDroid's OpenGL renderer when a matching core is installed.
 
 ## Current limitations
-**This is still a development build, not yet verified as fully playable.** Core downloads are automatic on first launch from the official Libretro Android buildbot, but each system still needs end-to-end testing on a real device. The Homebrew section links to community/author catalogs; users download game files from those sources and import them. Save-state UI is not implemented yet. PSP helper assets are downloaded from the upstream PPSSPP repository on first PSP launch. Touch controls still require device testing.
+**This is still a development build, not yet verified as fully playable.** Core downloads are automatic on first launch from the official Libretro Android buildbot, but each system still needs end-to-end testing on a real device. The Homebrew section downloads selected GB/GBC/GBA games into the app library. PSP homebrew ZIP archives can be imported and safely extracted to locate EBOOT.PBP. Save-state slot 1 controls are implemented but still need physical-device testing. PSP helper assets are downloaded from the upstream PPSSPP repository on first PSP launch. Touch controls still require device testing.
 
 Expected core names:
 - PSP: `libppsspp_libretro_android.so`
