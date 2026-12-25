@@ -1,0 +1,44 @@
+# Emulator Core Integration Plan
+
+## Selected technical direction
+
+Use a Libretro frontend on Android rather than attempting to implement console emulation in Kotlin.
+
+Candidate frontend: [LibretroDroid](https://github.com/Swordfish90/LibretroDroid), an Android C++ Libretro frontend used by Lemuroid. Its upstream documentation lists touchscreen input, audio/video, gamepad input, save-state serialization, SaveRAM serialization, and tested cores including Gambatte, mGBA, and PPSSPP.
+
+- Upstream license: GPL-3.0 (verify the exact revision and bundled dependency notices before redistribution).
+- Android integration: native C/C++ through Android NDK; ABI packaging and native build configuration are required.
+- Candidate core mapping: Gambatte for GB/GBC, mGBA for GBA, PPSSPP for PSP.
+- This is an integration target, not a claim that the cores are already in this app.
+
+## Required implementation sequence
+
+1. Pin a reviewed LibretroDroid release/commit and inspect its Gradle, NDK, ABI, and native library requirements.
+2. Pin each core source revision separately. Audit each core's license, notices, dependencies, and redistribution conditions before packaging binaries.
+3. Build arm64-v8a first; add armeabi-v7a only after a successful build and device test.
+4. Implement a native rendering surface and lifecycle-safe session controller in the Android app.
+5. Pass imported document URIs through Android's content resolver; copy content into app-private storage only when the core requires a filesystem path.
+6. Wire touch controls, physical gamepads, audio focus, pause/resume, save states, and battery saves.
+7. Test known homebrew test ROMs for each system on a physical Android device. Test PSP separately for performance and graphics compatibility.
+8. Publish source and required license notices alongside every distributable APK.
+
+## Acceptance criteria
+
+A platform is not marked playable until all of the following pass:
+- Core loads for the correct system and ABI.
+- A legally redistributable test ROM boots and produces video and audio.
+- Touch input and Android back/pause/resume work.
+- SaveRAM and save states survive app restarts.
+- No BIOS, firmware, commercial ROM, or copyrighted cover art is bundled without explicit redistribution rights.
+
+## Upstream references
+
+- LibretroDroid: https://github.com/Swordfish90/LibretroDroid
+- Lemuroid Android frontend: https://github.com/Swordfish90/Lemuroid
+- PPSSPP: https://github.com/hrydgard/ppsspp
+- mGBA: https://github.com/mgba-emu/mgba
+- SameBoy: https://github.com/LIJI32/SameBoy
+
+## Current status
+
+The app currently provides a Thai library UI, local file import, persistent library entries, platform filters, favorites, and removal from the library. No emulator core is integrated yet. No game is playable from this app build until the acceptance criteria above are met.
