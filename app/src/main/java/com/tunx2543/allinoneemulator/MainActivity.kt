@@ -319,7 +319,7 @@ private fun EmulatorHome() {
                         }
                         try {
                             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                                error("ดาวน์โหลดไม่สำเร็จ (HTTP \${connection.responseCode})")
+                                error("ดาวน์โหลดไม่สำเร็จ (HTTP ${connection.responseCode})")
                             }
                             connection.inputStream.use { input ->
                                 temp.outputStream().buffered().use { output -> input.copyTo(output) }
@@ -341,9 +341,9 @@ private fun EmulatorHome() {
                     games.add(GameFile(game.fileName, uri, game.platform))
                     persist()
                 }
-                notice = "เพิ่ม \${game.title} เข้าในคลังแล้ว แตะชื่อเกมเพื่อเล่น"
+                notice = "เพิ่ม ${game.title} เข้าในคลังแล้ว แตะชื่อเกมเพื่อเล่น"
             } catch (error: Exception) {
-                notice = "ดาวน์โหลดไม่สำเร็จ: \${error.message ?: "ข้อผิดพลาด"}"
+                notice = "ดาวน์โหลดไม่สำเร็จ: ${error.message ?: "ข้อผิดพลาด"}"
             } finally {
                 busy = false
             }
@@ -369,7 +369,7 @@ private fun EmulatorHome() {
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(game.title, style = MaterialTheme.typography.titleSmall)
-                                Text("\${game.platform} • \${game.license}", style = MaterialTheme.typography.labelSmall)
+                                Text("${game.platform} • ${game.license}", style = MaterialTheme.typography.labelSmall)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Button(onClick = { downloadHomebrew(game) }, enabled = !busy) { Text("ดาวน์โหลด") }
                                     TextButton(onClick = {
