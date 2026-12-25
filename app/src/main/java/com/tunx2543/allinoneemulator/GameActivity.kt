@@ -9,11 +9,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.lifecycle.lifecycleScope
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.io.File
 
 class GameActivity : ComponentActivity() {
@@ -35,9 +32,9 @@ class GameActivity : ComponentActivity() {
         }
 
         val coreName = when (platform) {
-            "PSP" -> "libppsspp_libretro_android.so"
-            "Game Boy", "Game Boy Color" -> "libsameboy_libretro_android.so"
-            "Game Boy Advance" -> "libmgba_libretro_android.so"
+            "PSP" -> "ppsspp_libretro_android.so"
+            "Game Boy", "Game Boy Color" -> "sameboy_libretro_android.so"
+            "Game Boy Advance" -> "mgba_libretro_android.so"
             else -> null
         }
         val core = coreName?.let { File(filesDir, "cores/$it") }
@@ -134,19 +131,19 @@ class GameActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val view = retroView
-        if (view != null && event.keyCode !in listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)) {
-            val key = when (event.keyCode) {
-                KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B
-                KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A
-                KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_BUTTON_Y
-                KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_BUTTON_X
-                else -> event.keyCode
-            }
-            view.sendKeyEvent(event.action, key)
-            return true
-        }
-        return super.dispatchKeyEvent(event)
+        val view = retroView ?: return super.dispatchKeyEvent(event)
+        val supported = setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B,
+            KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+            KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+            KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1,
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2
+        )
+        if (event.keyCode !in supported) return super.dispatchKeyEvent(event)
+        view.sendKeyEvent(event.action, event.keyCode)
+        return true
     }
 
     private fun showMessage(message: String) {
