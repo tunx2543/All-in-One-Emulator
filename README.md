@@ -17,9 +17,9 @@ Android game-library and emulator frontend for PSP, Game Boy, Game Boy Color, an
 **This is still a development build, not yet verified as fully playable.** Core downloads are automatic on first launch from the official Libretro Android buildbot, but each system still needs end-to-end testing on a real device. The Homebrew section links to community/author catalogs; users download game files from those sources and import them. Save-state UI and PSP helper assets are not implemented yet. Touch controls still require device testing.
 
 Expected core names:
-- PSP: `ppsspp_libretro_android.so`
-- GB/GBC: `gambatte_libretro_android.so`
-- GBA: `mgba_libretro_android.so`
+- PSP: `libppsspp_libretro_android.so`
+- GB/GBC: `libgambatte_libretro_android.so`
+- GBA: `libmgba_libretro_android.so`
 
 The app uses the GPL-3.0-or-later LibretroDroid frontend. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistributing builds. The exact core binaries and their source revisions must be pinned and license-audited before bundling. See [CORE_INSTALL_GUIDE.md](CORE_INSTALL_GUIDE.md) for automatic core setup and supported systems.
 
