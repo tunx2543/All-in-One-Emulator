@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -132,13 +134,11 @@ private fun EmulatorHome() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("ระบบเกม", style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                platforms.take(3).forEach { item ->
-                    FilterChip(selected = filter == item, onClick = { filter = item }, label = { Text(item) })
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                platforms.drop(3).forEach { item ->
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                platforms.forEach { item ->
                     FilterChip(selected = filter == item, onClick = { filter = item }, label = { Text(item) })
                 }
                 FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
