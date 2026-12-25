@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -20,45 +23,91 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
 
-private data class GameFile(val name: String, val uri: Uri, val platform: String)
+private data class GameFile(
+    val name: String,
+    val uri: Uri,
+    val platform: String,
+    val favorite: Boolean = false
+)
+
+private const val PREFS = "game_library"
+private const val LIBRARY_KEY = "games"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { EmulatorHome() }
+        setContent { MaterialTheme { EmulatorHome() } }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun platformFor(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
+    "iso", "cso" -> "PSP"
+    "gb" -> "Game Boy"
+    "gbc" -> "Game Boy Color"
+    "gba" -> "Game Boy Advance"
+    else -> null
+}
+
 @Composable
 private fun EmulatorHome() {
     val context = LocalContext.current
-    val games = remember { mutableStateListOf<GameFile>() }
-    var search by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("นำเข้าไฟล์เกมที่คุณมีสิทธิ์ใช้งานได้จากปุ่ม +") }
-
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
+    val prefs = remember { context.getSharedPreferences(PREFS, 0) }
+    val games = remember {
+        mutableStateListOf<GameFile>().apply {
+            val stored = runCatching { JSONArray(prefs.getString(LIBRARY_KEY, "[]")) }.getOrNull()
+            if (stored != null) {
+                for (i in 0 until stored.length()) {
+                    val item = stored.optJSONObject(i) ?: continue
+                    val uri = runCatching { Uri.parse(item.optString("uri")) }.getOrNull() ?: continue
+                    add(GameFile(item.optString("name"), uri, item.optString("platform"), item.optBoolean("favorite")))
+                }
             }
-            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "เกมที่นำเข้า"
-            val ext = name.substringAfterLast('.', "").lowercase()
-            val platform = when (ext) {
-                "iso", "cso" -> "PSP"
-                "gb" -> "Game Boy"
-                "gbc" -> "Game Boy Color"
-                "gba" -> "Game Boy Advance"
-                else -> "ไม่ทราบระบบ"
-            }
-            games.add(GameFile(name, uri, platform))
-            notice = "นำเข้าแล้ว: $name"
         }
+    }
+    var search by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("ทั้งหมด") }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("เลือก + เพื่อนำเข้าไฟล์เกมจากอุปกรณ์") }
+
+    fun persist() {
+        val json = JSONArray()
+        games.forEach { game ->
+            json.put(JSONObject().put("name", game.name).put("uri", game.uri.toString())
+                .put("platform", game.platform).put("favorite", game.favorite))
+        }
+        prefs.edit().putString(LIBRARY_KEY, json.toString()).apply()
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val name = runCatching {
+                context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "game-file"
+            val platform = platformFor(name)
+            if (platform == null) {
+                notice = "ไฟล์นี้ยังไม่รองรับ: $name"
+            } else if (games.any { it.uri == uri }) {
+                notice = "ไฟล์นี้อยู่ในคลังแล้ว"
+            } else {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                games.add(GameFile(name, uri, platform))
+                persist()
+                notice = "เพิ่มเข้าในคลังแล้ว: $name"
+            }
+        }
+    }
+
+    val platforms = listOf("ทั้งหมด", "PSP", "Game Boy", "Game Boy Color", "Game Boy Advance")
+    val visibleGames = games.filter {
+        it.name.contains(search, ignoreCase = true) &&
+            (filter == "ทั้งหมด" || it.platform == filter) &&
+            (!favoritesOnly || it.favorite)
     }
 
     Scaffold(
@@ -67,7 +116,7 @@ private fun EmulatorHome() {
                 title = {
                     Column {
                         Text("ALL-IN-ONE EMULATOR")
-                        Text("คลังเกมพกพาของคุณ", style = MaterialTheme.typography.labelSmall)
+                        Text("คลังเกมพกพา", style = MaterialTheme.typography.labelSmall)
                     }
                 },
                 actions = {
@@ -79,14 +128,21 @@ private fun EmulatorHome() {
         }
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("แพลตฟอร์มที่วางแผนรองรับ", style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("PSP", "Game Boy", "GBC", "GBA").forEach {
-                    AssistChip(onClick = { notice = "เลือกตัวกรอง: $it" }, label = { Text(it) })
+            Text("ระบบเกม", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                platforms.take(3).forEach { item ->
+                    FilterChip(selected = filter == item, onClick = { filter = item }, label = { Text(item) })
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                platforms.drop(3).forEach { item ->
+                    FilterChip(selected = filter == item, onClick = { filter = item }, label = { Text(item) })
+                }
+                FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly },
+                    label = { Text("รายการโปรด") })
             }
             OutlinedTextField(
                 value = search, onValueChange = { search = it },
@@ -95,40 +151,62 @@ private fun EmulatorHome() {
                 label = { Text("ค้นหาเกมในเครื่อง") }
             )
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("คลังเกมของฉัน", style = MaterialTheme.typography.titleLarge)
-                    Text("นำเข้า ISO / CSO / GB / GBC / GBA จากอุปกรณ์ Android")
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("คลังเกมของฉัน", style = MaterialTheme.typography.titleLarge)
+                        Text("${games.size} เกม • PSP / GB / GBC / GBA")
+                    }
                     Button(onClick = { picker.launch(arrayOf("*/*")) }) {
                         Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("นำเข้าไฟล์เกม")
+                        Spacer(Modifier.width(6.dp))
+                        Text("นำเข้า")
                     }
                 }
             }
             Text(notice, style = MaterialTheme.typography.bodySmall)
-            if (games.isEmpty()) {
+            if (visibleGames.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.Gamepad, contentDescription = null, modifier = Modifier.size(48.dp))
-                        Text("ยังไม่มีเกมในคลัง")
-                        Text("เพิ่มไฟล์จากอุปกรณ์ของคุณ", style = MaterialTheme.typography.bodySmall)
+                        Text(if (games.isEmpty()) "ยังไม่มีเกมในคลัง" else "ไม่พบเกมที่ตรงกับการค้นหา")
+                        Text("รองรับไฟล์ ISO, CSO, GB, GBC และ GBA", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(games.filter { it.name.contains(search, ignoreCase = true) }) { game ->
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(visibleGames, key = { it.uri.toString() }) { game ->
                         ListItem(
-                            headlineContent = { Text(game.name) },
+                            headlineContent = { Text(game.name, maxLines = 1) },
                             supportingContent = { Text(game.platform) },
                             leadingContent = { Icon(Icons.Default.Gamepad, contentDescription = null) },
-                            trailingContent = { Text("ยังไม่เชื่อม Core", style = MaterialTheme.typography.labelSmall) }
+                            trailingContent = {
+                                Row {
+                                    IconButton(onClick = {
+                                        val index = games.indexOfFirst { it.uri == game.uri }
+                                        if (index >= 0) {
+                                            games[index] = games[index].copy(favorite = !games[index].favorite)
+                                            persist()
+                                        }
+                                    }) {
+                                        Icon(if (game.favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                            contentDescription = "รายการโปรด")
+                                    }
+                                    IconButton(onClick = {
+                                        games.removeAll { it.uri == game.uri }
+                                        persist()
+                                        notice = "ลบออกจากคลังแล้ว"
+                                    }) {
+                                        Icon(Icons.Default.Delete, contentDescription = "ลบเกม")
+                                    }
+                                }
+                            }
                         )
                         HorizontalDivider()
                     }
                 }
             }
             Text(
-                "หมายเหตุ: รุ่นเริ่มต้นนี้เป็นหน้าคลังและนำเข้าไฟล์ ยังไม่สามารถเปิดเล่นได้จนกว่าจะติดตั้งและทดสอบ Emulator Core จริง",
+                "สถานะ: ยังไม่เปิดเล่น — กำลังเชื่อม Emulator Core จริงก่อนเปิดใช้",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.secondary
             )
